@@ -1,0 +1,28 @@
+plugins:
+  - rubocop-rspec
+
+AllCops:
+  NewCops: enable
+  SuggestExtensions: false
+  TargetRubyVersion: 3.2
+  Exclude:
+    - "Gemfile.lock"
+
+# SRP-heavy designs intentionally have many small classes; disable doc warnings
+Style/Documentation:
+  Enabled: false
+
+# Allow slightly longer methods for hash-building in service objects
+Metrics/MethodLength:
+  Max: 15
+
+# Per-spec limits – each example tests one branch, comments count as lines
+RSpec/ExampleLength:
+  Max: 10
+
+# Two expects is fine when testing multiple keys of the same return value
+RSpec/MultipleExpectations:
+  Max: 2
+
+RSpec/MultipleMemoizedHelpers:
+  Max: 6
