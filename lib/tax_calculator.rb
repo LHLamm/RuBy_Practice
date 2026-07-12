@@ -1,19 +1,14 @@
 # frozen_string_literal: true
 
 class TaxCalculator
+  TAX_RATES = {
+    electronics: 0.10,
+    book: 0.05
+  }.freeze
+
   def calculate(items)
     items.sum do |item|
-      item[:price] * item[:qty] * tax_rate(item[:type])
-    end
-  end
-
-  private
-
-  def tax_rate(type)
-    case type
-    when :electronics then 0.10
-    when :book        then 0.05
-    else                   0
+      item[:price] * item[:qty] * TAX_RATES.fetch(item[:type], 0)
     end
   end
 end

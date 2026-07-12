@@ -53,7 +53,8 @@ RSpec.describe TaxCalculator do
         expect(calculator.calculate(items)).to eq(130.0)
       end
     end
-nu    context 'when quantity is greater than 1 for electronics' do
+
+    context 'when quantity is greater than 1 for electronics' do
       let(:items) { [{ name: 'iPad', price: 500, qty: 3, type: :electronics }] }
 
       it 'multiplies tax by quantity' do

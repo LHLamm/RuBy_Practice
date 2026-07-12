@@ -4,11 +4,18 @@ require_relative 'tax_calculator'
 require_relative 'discount_validator'
 
 class CartCheckoutService
-  def call(items, coupon)
+  attr_reader :tax_calculator, :discount_validator
+
+  def initialize(tax_calculator: TaxCalculator.new, discount_validator: DiscountValidator.new)
+    @tax_calculator     = tax_calculator
+    @discount_validator = discount_validator
+  end
+
+  def call(items:, coupon: nil)
     subtotal        = calculate_subtotal(items)
-    tax             = TaxCalculator.new.calculate(items)
+    tax             = tax_calculator.calculate(items)
     shipping_fee    = calculate_shipping_fee(subtotal)
-    discount_amount = DiscountValidator.new.calculate(subtotal, coupon)
+    discount_amount = discount_validator.calculate(subtotal, coupon)
     total           = subtotal + tax + shipping_fee - discount_amount
 
     {

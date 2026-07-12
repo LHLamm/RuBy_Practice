@@ -12,7 +12,7 @@ RSpec.describe CartCheckoutService do
     let(:electronics) { { name: 'MacBook Pro M1', price: 1200, qty: 1, type: :electronics } }
     let(:books)       { { name: 'Ruby Book',      price: 100,  qty: 2, type: :book } }
     let(:mixed_items) { [electronics, books] }
-    let(:result)      { service.call(mixed_items, 'SAVE10') }
+    let(:result)      { service.call(items: mixed_items, coupon: 'SAVE10') }
 
     it 'calculates subtotal as price × qty summed across all items' do
       # 1200 * 1 + 100 * 2 = 1400
@@ -52,13 +52,13 @@ RSpec.describe CartCheckoutService do
       let(:items) { [{ name: 'Device', price: 500, qty: 2, type: :electronics }] }
 
       it 'charges the $15 shipping fee' do
-        expect(service.call(items, nil)[:shipping_fee]).to eq(15)
+        expect(service.call(items: items, coupon: nil)[:shipping_fee]).to eq(15)
       end
     end
 
     context 'when subtotal is below $1000' do
       let(:items) { [{ name: 'Ruby Book', price: 50, qty: 3, type: :book }] }
-      let(:low_result) { service.call(items, nil) }
+      let(:low_result) { service.call(items: items, coupon: nil) }
 
       it 'charges the $15 shipping fee' do
         expect(low_result[:shipping_fee]).to eq(15)
@@ -74,7 +74,7 @@ RSpec.describe CartCheckoutService do
     # Coupon variations
     # ────────────────────────────────────────────────────────────────────────
     context 'with SAVE20 coupon' do
-      let(:result) { service.call([electronics], 'SAVE20') }
+      let(:result) { service.call(items: [electronics], coupon: 'SAVE20') }
 
       it 'applies 20% discount on the subtotal' do
         # 1200 * 0.20 = 240
@@ -83,7 +83,7 @@ RSpec.describe CartCheckoutService do
     end
 
     context 'with no coupon (nil)' do
-      let(:result) { service.call([electronics], nil) }
+      let(:result) { service.call(items: [electronics], coupon: nil) }
 
       it 'applies zero discount' do
         expect(result[:discount_amount]).to eq(0)
@@ -91,7 +91,7 @@ RSpec.describe CartCheckoutService do
     end
 
     context 'with an invalid coupon' do
-      let(:result) { service.call([electronics], 'BOGUS99') }
+      let(:result) { service.call(items: [electronics], coupon: 'BOGUS99') }
 
       it 'applies zero discount' do
         expect(result[:discount_amount]).to eq(0)
@@ -101,23 +101,21 @@ RSpec.describe CartCheckoutService do
     # ────────────────────────────────────────────────────────────────────────
     # Collaborator isolation via mocks (verifies SRP – delegates correctly)
     # ────────────────────────────────────────────────────────────────────────
-    context 'when TaxCalculator is mocked' do
+    context 'when TaxCalculator is injected' do
       let(:fake_tax) { instance_double(TaxCalculator, calculate: 999) }
-
-      before { allow(TaxCalculator).to receive(:new).and_return(fake_tax) }
+      let(:service)  { described_class.new(tax_calculator: fake_tax) }
 
       it 'uses the value returned by TaxCalculator#calculate' do
-        expect(service.call([electronics], nil)[:tax]).to eq(999)
+        expect(service.call(items: [electronics], coupon: nil)[:tax]).to eq(999)
       end
     end
 
-    context 'when DiscountValidator is mocked' do
+    context 'when DiscountValidator is injected' do
       let(:fake_discount) { instance_double(DiscountValidator, calculate: 77) }
-
-      before { allow(DiscountValidator).to receive(:new).and_return(fake_discount) }
+      let(:service) { described_class.new(discount_validator: fake_discount) }
 
       it 'uses the value returned by DiscountValidator#calculate' do
-        expect(service.call([electronics], 'SAVE10')[:discount_amount]).to eq(77)
+        expect(service.call(items: [electronics], coupon: 'SAVE10')[:discount_amount]).to eq(77)
       end
     end
   end
