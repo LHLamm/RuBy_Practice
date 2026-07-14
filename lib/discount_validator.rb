@@ -1,17 +1,14 @@
 # frozen_string_literal: true
 
 class DiscountValidator
+  DISCOUNT_RATES = {
+    'SAVE10' => 0.10,
+    'SAVE20' => 0.20
+  }.freeze
+
   def calculate(subtotal, coupon)
-    subtotal * discount_rate(coupon)
-  end
+    raise ArgumentError, "invalid subtotal: #{subtotal.inspect}" unless subtotal.is_a?(Numeric) && subtotal >= 0
 
-  private
-
-  def discount_rate(coupon)
-    case coupon
-    when 'SAVE10' then 0.10
-    when 'SAVE20' then 0.20
-    else               0
-    end
+    subtotal * DISCOUNT_RATES.fetch(coupon, 0)
   end
 end
